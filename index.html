@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>uzbek-kit demo</title>
+<style>
+:root{color-scheme:light dark}
+body{font:17px/1.5 system-ui,sans-serif;max-width:680px;margin:0 auto;padding:32px 20px}
+h1{margin:0}section{margin-top:32px}label{display:block;font-weight:600;margin-bottom:6px}
+textarea,input{font:inherit;width:100%;box-sizing:border-box;padding:10px;border:1px solid #888;border-radius:6px}
+output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;padding:10px;min-height:1.5em;background:#8882;border-radius:6px}
+</style></head><body>
+<h1>uzbek-kit</h1><p>Matn brauzeringizdan tashqariga yuborilmaydi.</p>
+<section><label for="lat">Lotin → Kirill</label><textarea id="lat" rows="3">Oʻzbekiston kelajagi buyuk davlat</textarea><output id="latO"></output></section>
+<section><label for="cyr">Kirill → Lotin</label><textarea id="cyr" rows="3">Самарқанд шаҳри</textarea><output id="cyrO"></output></section>
+<section><label for="som">Summa soʻz bilan</label><input id="som" inputmode="decimal" value="1250000"><output id="somO"></output></section>
+<script type="module">
+import { toCyrillic, toLatin, somToWords, formatSom } from './uzbek-kit.js';
+const bind = (id, fn) => {
+  const input = document.getElementById(id), out = document.getElementById(id + 'O');
+  const run = () => { try { out.textContent = input.value.trim() ? fn(input.value) : ''; } catch { out.textContent = 'Summani 1250000 yoki 1250000,50 koʻrinishida yozing'; } };
+  input.addEventListener('input', run); run();
+};
+bind('lat', toCyrillic); bind('cyr', toLatin); bind('som', v => `${formatSom(v)}\n${somToWords(v)}`);
+</script></body></html>

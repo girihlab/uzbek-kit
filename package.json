@@ -1,0 +1,17 @@
+{
+  "name": "uzbek-kit",
+  "version": "0.1.0",
+  "description": "Uzbek Latin/Cyrillic conversion, numbers and so'm amounts in words, phone and date formatting. No dependencies.",
+  "type": "module",
+  "exports": "./uzbek-kit.js",
+  "bin": {
+    "uzbek-kit": "cli.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
