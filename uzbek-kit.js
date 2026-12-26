@@ -2,45 +2,104 @@
 
 const LAT = { a: 'а', b: 'б', d: 'д', f: 'ф', g: 'г', h: 'ҳ', i: 'и', j: 'ж', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', q: 'қ', r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', x: 'х', y: 'й', z: 'з' };
 const LAT_PAIRS = { "o'": 'ў', "g'": 'ғ', sh: 'ш', ch: 'ч', yo: 'ё', yu: 'ю', ya: 'я', ye: 'е' };
-const CYR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ч: 'ch', ш: 'sh', щ: 'sh', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: "o'", қ: 'q', ғ: "g'", ҳ: 'h' };
+const CYR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ч: 'ch', ш: 'sh', щ: 'sh', ы: 'i', э: 'e', ю: 'yu', я: 'ya', ў: "o'", қ: 'q', ғ: "g'", ҳ: 'h' };
 
 const isLetter = (c) => c !== undefined && /\p{L}/u.test(c);
 const isUpper = (c) => c !== undefined && c !== c.toLowerCase();
 const isLower = (c) => c !== undefined && c !== c.toUpperCase();
 
-/** Uzbek Latin to Cyrillic. Accepts any common apostrophe character. */
-export function toCyrillic(text) {
-  const s = String(text).replace(/(?<=\p{L})[ʻʼ‘’`´]/gu, "'");
-  let out = '';
-  for (let i = 0; i < s.length; ) {
+// Loanwords whose Cyrillic spelling cannot be worked out from the Latin one.
+// Matched at the start of a word, so suffixes still work: konsertda -> концертда.
+const STEMS = {
+  sentabr: 'сентябр', oktabr: 'октябр', noyabr: 'ноябр', kompyuter: 'компьютер', intervyu: 'интервью',
+  albom: 'альбом', sirk: 'цирк', konsert: 'концерт', sement: 'цемент', protsent: 'процент', litsey: 'лицей',
+  litsenziya: 'лицензия', dotsent: 'доцент', ofitser: 'офицер', retsept: 'рецепт', meditsina: 'медицина',
+  stansiya: 'станция', konferensiya: 'конференция', tendensiya: 'тенденция', kvitansiya: 'квитанция',
+  aksiz: 'акциз', aksioner: 'акционер', vaksina: 'вакцина', korrupsiya: 'коррупция', konsepsiya: 'концепция',
+  konsentr: 'концентр', konsern: 'концерн', inersiya: 'инерция', potensial: 'потенциал', provinsiya: 'провинция',
+  fransiya: 'франция', fransuz: 'француз', ensiklopediya: 'энциклопедия', ssenariy: 'сценарий',
+  selsiy: 'цельсий', senzura: 'цензура', sentner: 'центнер', sikl: 'цикл', silindr: 'цилиндр', sitrus: 'цитрус',
+  sex: 'цех', kalsiy: 'кальций', fakultet: 'факультет', kalkulyator: 'калькулятор', film: 'фильм', filtr: 'фильтр',
+  apelsin: 'апельсин', asfalt: 'асфальт', palto: 'пальто', palma: 'пальма', puls: 'пульс', pult: 'пульт',
+  golf: 'гольф', buldozer: 'бульдозер', bulvar: 'бульвар', multfilm: 'мультфильм',
+  multimedia: 'мультимедиа', ultra: 'ультра', valyuta: 'валюта',
+  inyeksiya: 'инъекция', syezd: 'съезд', syomka: 'съёмка',
+  "mo'jiza": 'мўъжиза', "mo'tabar": 'мўътабар', "mo'tadil": 'мўътадил',
+};
+const STEM = new RegExp(`^(?:${Object.keys(STEMS).join('|')})`);
+// These end in a soft sign only when there is no suffix: январь, but январда.
+const SOFT_END = new Set(['yanvar', 'fevral', 'aprel', 'iyun', 'iyul', 'sentabr', 'oktabr', 'noyabr', 'dekabr',
+  'model', 'mebel', 'parol', 'rol', 'medal', 'detal', 'panel', 'kabel', 'dizel', 'pedal', 'spiral', 'parallel', 'tunnel',
+  'avtomobil', 'festival', 'kalendar', 'ansambl', 'spektakl', 'alkogol', 'portfel', 'karusel', 'gospital', 'neft']);
+
+const QUOTES = "'ʻʼ‘’`´";
+const LATIN_WORD = new RegExp(`[A-Za-z](?:[${QUOTES}]?[A-Za-z])*(?:(?<=[oOgG])[${QUOTES}])?`, 'g');
+const KEEP = /(?:https?:\/\/|www\.)[^\s<>"]+|(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+|@\w+|(?<![\w.-])[\w-]+(?:\.[\w-]+)*\.(?:uz|com|ru|org|net|io)\b(?:\/[^\s<>"]*)?/g;
+const ROMAN = /^(?=..)M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$/;
+
+function matchCase(source, result) {
+  if (source.length > 1 && source === source.toUpperCase()) return result.toUpperCase();
+  return isUpper(source[0]) ? result[0].toUpperCase() + result.slice(1) : result;
+}
+
+function wordToCyrillic(original) {
+  const word = original.replace(new RegExp(`[${QUOTES}]`, 'g'), "'");
+  const lower = word.toLowerCase();
+  // Uzbek has no W, and C only in "ch", so other uses mean a foreign name.
+  if (ROMAN.test(word) || /w|c(?!h)/.test(lower)) return original;
+
+  const stem = STEM.exec(lower)?.[0] ?? '';
+  let out = stem && matchCase(word.slice(0, stem.length), STEMS[stem]);
+  const s = word;
+  for (let i = stem.length; i < s.length; ) {
     const c = s[i];
-    const low = c.toLowerCase();
+    const low = lower[i];
     const put = (r, n) => { out += isUpper(c) ? r.toUpperCase() : r; i += n; };
+    const rest = lower.slice(i);
 
     // s'h separates two sounds: Is'hoq -> Исҳоқ
-    if (low === 's' && s[i + 1] === "'" && s[i + 2]?.toLowerCase() === 'h') { put('с', 2); continue; }
-    const pair = s.slice(i, i + 2).toLowerCase();
+    if (rest.startsWith("s'h")) { put('с', 2); continue; }
+    // politsiya -> полиция, aksiya -> акция; but not aytsin, davlatsiz, millatsevar
+    if (/^ts(?:i(?=[aeouy]|kl|[lptd]|st|m(?!on))|e(?!v|hr))/.test(rest)) { put('ц', 2); continue; }
+    if (/^siya/.test(rest) && lower[i - 1] === 'k' && !/(?:fle|nne)k$/.test(lower.slice(0, i))) { put('ц', 1); continue; }
+    // A consonant before "ye" or "lyon" needs a sign: obyekt -> объект, kuryer -> курьер
+    if (/^ye/.test(rest) && i && /[^aeiou'y]/.test(lower[i - 1])) {
+      out += matchCase(isUpper(s[i - 1]) && isUpper(c) ? 'AA' : 'aa', lower[i - 1] === 'b' ? 'ъ' : 'ь');
+      put('е', 2);
+      continue;
+    }
+    if (/^yon/.test(rest) && lower[i - 1] === 'l') { put('ь', 1); continue; }
+    const pair = rest.slice(0, 2);
     // yo' is y + o', not yo + ': yo'l -> йўл
-    if (LAT_PAIRS[pair] && !(pair === 'yo' && s[i + 2] === "'")) { put(LAT_PAIRS[pair], 2); continue; }
-    if (low === 'e') {
-      const prev = out[out.length - 1];
-      put(!isLetter(prev) || /[аоуиэеёюяў]/i.test(prev) ? 'э' : 'е', 1);
-      continue;
-    }
-    if (c === "'" && isLetter(s[i - 1]) && isLetter(s[i + 1])) {
-      out += isUpper(s[i - 1]) && isUpper(s[i + 1]) ? 'Ъ' : 'ъ';
-      i++;
-      continue;
-    }
-    if (LAT[low]) put(LAT[low], 1);
-    else { out += c; i++; }
+    if (LAT_PAIRS[pair] && !(pair === 'yo' && rest[2] === "'")) { put(LAT_PAIRS[pair], 2); continue; }
+    if (low === 'e') { put(!i || /[aeiou']/.test(lower[i - 1]) ? 'э' : 'е', 1); continue; }
+    if (low === "'") { out += isUpper(s[i - 1]) && isUpper(s[i + 1]) ? 'Ъ' : 'ъ'; i++; continue; }
+    put(LAT[low], 1);
   }
+  if (SOFT_END.has(lower)) out += word === word.toUpperCase() ? 'Ь' : 'ь';
   return out;
+}
+
+/**
+ * Uzbek Latin to Cyrillic. Accepts any common apostrophe character.
+ * Links, email addresses, Roman numerals and foreign names with W or C are kept.
+ */
+export function toCyrillic(text) {
+  const s = String(text);
+  const convert = (part) => part.replace(LATIN_WORD, wordToCyrillic);
+  let out = '';
+  let last = 0;
+  for (const m of s.matchAll(KEEP)) {
+    out += convert(s.slice(last, m.index)) + m[0];
+    last = m.index + m[0].length;
+  }
+  return out + convert(s.slice(last));
 }
 
 /** Uzbek Cyrillic to Latin. `typographic: true` gives oʻ gʻ and ʼ instead of '. */
 export function toLatin(text, { typographic = false } = {}) {
-  const s = String(text);
+  // Official Latin spelling: sentabr and oktabr, not sentyabr and oktyabr.
+  const s = String(text).replace(/(сент|окт)я(?=бр)/gi, '$1а').replace(/(СЕНТ|ОКТ)а(?=БР)/g, '$1А');
   const turned = typographic ? 'ʻ' : "'";
   const tutuq = typographic ? 'ʼ' : "'";
   let out = '';
@@ -52,7 +111,8 @@ export function toLatin(text, { typographic = false } = {}) {
     let r;
     if (low === 'е') r = !isLetter(prev) || /[аоуиэеёюяўъь]/i.test(prev) ? 'ye' : 'e';
     else if (low === 'ц') r = prev && /[аоуиэеёюяў]/i.test(prev) ? 'ts' : 's';
-    else if (low === 'ъ') r = next && /[еёюя]/i.test(next) ? '' : tutuq;
+    else if (low === 'ъ') r = (next && /[еёюя]/i.test(next)) || prev?.toLowerCase() === 'ў' ? '' : tutuq;
+    else if (low === 'ь') r = next?.toLowerCase() === 'о' ? 'y' : '';
     else if (low === 'с' && next?.toLowerCase() === 'ҳ') r = 's' + tutuq;
     else if (low in CYR) r = CYR[low].replace("'", turned);
     else { out += c; continue; }

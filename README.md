@@ -33,8 +33,8 @@ Browser demo: run `npx serve .` and open the address it prints.
 
 ## Known limits
 
-- Conversion follows rules, not a dictionary. Some loanwords lose information: `obyekt` becomes `обект` instead of `объект`, and `ts` becomes `тс` instead of `ц`.
-- Every Latin letter is converted, including URLs and foreign names.
+- Conversion follows rules plus a short list of common loanwords (`konsert` → `концерт`, `sentabr` → `сентябрь`). Rarer ones can still lose a soft sign or `ц`. Please report them.
+- Links, email addresses, Roman numerals and names with W or a lone C, such as WhatsApp, are left as they are. Other foreign names and HTML tags are converted.
 - `formatPhone` checks the shape of a number, not whether it exists.
 - Pass amounts above 2^53 as strings.
 

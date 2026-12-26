@@ -1,6 +1,6 @@
 {
   "name": "uzbek-kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Uzbek Latin/Cyrillic conversion, numbers and so'm amounts in words, phone and date formatting. No dependencies.",
   "type": "module",
   "exports": "./uzbek-kit.js",

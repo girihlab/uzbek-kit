@@ -36,3 +36,57 @@ test('formatDate', () => {
   assert.equal(u.formatDate('2026-12-26'), '2026-yil 26-dekabr');
   for (const bad of ['2026-02-30', '26.12.2026', '2026-13-01']) assert.throws(() => u.formatDate(bad));
 });
+
+const PAIRS = [
+["obyekt", "объект"],
+  ["subyekt", "субъект"],
+  ["syezd", "съезд"],
+  ["politsiya", "полиция"],
+  ["konstitutsiya", "конституция"],
+  ["premyer", "премьер"],
+  ["kuryer", "курьер"],
+  ["karyera", "карьера"],
+  ["pyesa", "пьеса"],
+  ["batalyon", "батальон"],
+  ["bulyon", "бульон"],
+  ["kompyuter", "компьютер"],
+  ["intervyu", "интервью"],
+  ["byudjet", "бюджет"],
+  ["sentabr", "сентябрь"],
+  ["oktabr", "октябрь"],
+  ["yanvar", "январь"],
+  ["aprel", "апрель"],
+  ["iyul", "июль"],
+  ["dunyo", "дунё"],
+  ["daryo", "дарё"],
+  ["ketsin", "кетсин"],
+  ["aytsa", "айтса"],
+  ["yo'q", "йўқ"],
+  ["Yo'ldosh", "Йўлдош"],
+  ["XIX asr", "XIX аср"],
+  ["WhatsApp orqali", "WhatsApp орқали"],
+  ["sayt: https://kun.uz/news", "сайт: https://kun.uz/news"],
+  ["ali@mail.uz", "ali@mail.uz"],
+  ["mas'uliyat", "масъулият"],
+  ["san'at", "санъат"],
+  ["Qur'on", "Қуръон"],
+  ["mo'jiza", "мўъжиза"],
+  ["e'lon", "эълон"],
+  ["ta'lim", "таълим"],
+  ["yaxshi", "яхши"],
+  ["choy", "чой"],
+  ["G'afur G'ulom", "Ғафур Ғулом"],
+  ["mototsikl", "мотоцикл"], ["film", "фильм"], ["avtomobil", "автомобиль"], ["avtomobilda", "автомобилда"], ["millatsevar", "миллатсевар"], ["davlatsiz", "давлатсиз"], ["Konsertda", "Концертда"], ["KONSERT", "КОНЦЕРТ"],
+];
+test('loanwords, links, numerals and names, both ways', () => {
+  for (const [latin, cyrillic] of PAIRS) {
+    assert.equal(u.toCyrillic(latin), cyrillic);
+    if (cyrillic !== 'автомобилда') assert.equal(u.toLatin(cyrillic), latin);
+  }
+});
+test('quotes around a word are kept', () => assert.equal(u.toCyrillic('‘kitob’ “gap”'), '‘китоб’ “гап”'));
+test('long input without spaces stays fast', () => {
+  const start = Date.now();
+  for (const part of ['a-', 'a.', "o'", 'a@', 'www.']) u.toCyrillic(part.repeat(20000));
+  assert.ok(Date.now() - start < 3000);
+});
